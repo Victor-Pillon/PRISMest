@@ -1,0 +1,300 @@
+<div class="container mx-auto p-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-3xl font-bold">Sensores</h1>
+      <p class="text-base-content/70 mt-1">Monitoramento e gerenciamento de sensores IoT</p>
+    </div>
+    <button class="btn btn-primary" (click)="openForm()">
+      <span class="text-xl">+</span>
+      Novo Sensor
+    </button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Total</div>
+        <div class="stat-value text-2xl">{{ stats().total }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Ativos</div>
+        <div class="stat-value text-2xl text-success">{{ stats().active }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Inativos</div>
+        <div class="stat-value text-2xl text-error">{{ stats().inactive }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Com Alertas</div>
+        <div class="stat-value text-2xl text-warning">{{ stats().withAlerts }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <div class="card bg-base-100 shadow-xl mb-6">
+    <div class="card-body">
+      <div class="flex flex-col md:flex-row gap-4">
+        <!-- Search -->
+        <div class="form-control flex-1">
+          <input
+            type="text"
+            placeholder="Buscar por nome, máquina ou tipo..."
+            class="input input-bordered w-full"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </div>
+
+        <!-- Type Filter -->
+        <div class="form-control w-full md:w-48">
+          <input
+            type="text"
+            placeholder="Filtrar por tipo..."
+            class="input input-bordered w-full"
+            [ngModel]="typeFilter()"
+            (ngModelChange)="typeFilter.set($event)"
+          />
+        </div>
+
+        <!-- Status Filter -->
+        <div class="form-control w-full md:w-48">
+          <select
+            class="select select-bordered"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <option value="TODOS">Todos os Status</option>
+            <option value="ACTIVE">Ativos</option>
+            <option value="INACTIVE">Inativos</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-sm text-base-content/70 mt-2">
+        Exibindo {{ filteredSensors().length }} de {{ stats().total }} sensores
+      </div>
+    </div>
+  </div>
+
+  <!-- Sensors Table -->
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body p-0">
+      <div class="overflow-x-auto">
+        <table class="table table-zebra">
+          <thead>
+            <tr>
+              <th>Sensor</th>
+              <th>Tipo</th>
+              <th>Máquina</th>
+              <th>Status</th>
+              <th>Última Leitura</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredSensors().length === 0) {
+              <tr>
+                <td colspan="6" class="text-center py-8 text-base-content/50">
+                  @if (searchTerm() || statusFilter() !== 'TODOS' || typeFilter() !== 'TODOS') {
+                    Nenhum sensor encontrado com os filtros aplicados.
+                  } @else {
+                    Nenhum sensor cadastrado. Clique em "Novo Sensor" para adicionar.
+                  }
+                </td>
+              </tr>
+            }
+            @for (sensor of filteredSensors(); track sensor.id) {
+              <tr class="hover">
+                <td>
+                  <div class="flex items-center gap-2">
+                    <span class="text-2xl">{{ getTypeIcon(sensor.type) }}</span>
+                    <div>
+                      <div class="font-semibold">{{ sensor.name }}</div>
+                      <div class="text-sm text-base-content/70">{{ sensor.description || 'Sem descrição' }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ getTypeLabel(sensor.type) }}</td>
+                <td>
+                  <div class="font-semibold">{{ sensor.machineName }}</div>
+                </td>
+                <td>
+                  <span class="badge" [class]="getStatusBadgeClass(sensor.isActive)">
+                    {{ getStatusLabel(sensor.isActive) }}
+                  </span>
+                </td>
+                <td>
+                  @if (sensor.lastValue !== undefined && sensor.lastValue !== null) {
+                    <div>
+                      <div class="font-semibold">{{ sensor.lastValue }} {{ sensor.unit || '' }}</div>
+                      <div class="text-sm text-base-content/70">{{ formatDateTime(sensor.lastReadingAt) }}</div>
+                    </div>
+                  } @else {
+                    <span class="text-base-content/50">-</span>
+                  }
+                </td>
+                <td>
+                  <div class="flex gap-2">
+                    <button
+                      class="btn btn-ghost btn-xs"
+                      (click)="viewDetails(sensor)"
+                      title="Ver detalhes"
+                    >
+                      👁️
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-xs"
+                      (click)="openForm(sensor)"
+                      title="Editar"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-xs text-error"
+                      (click)="confirmDelete(sensor)"
+                      title="Excluir"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sensor Details Modal -->
+@if (selectedSensor() && !showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-4xl">
+      <h3 class="font-bold text-2xl mb-4 flex items-center gap-2">
+        <span class="text-3xl">{{ getTypeIcon(selectedSensor()!.type) }}</span>
+        {{ selectedSensor()!.name }}
+      </h3>
+      
+      <div class="mb-4">
+        <span class="badge badge-lg" [class]="getStatusBadgeClass(selectedSensor()!.isActive)">
+          {{ getStatusLabel(selectedSensor()!.isActive) }}
+        </span>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Tipo</span></label>
+          <p>{{ getTypeLabel(selectedSensor()!.type) }}</p>
+        </div>
+        
+        @if (selectedSensor()!.description) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Descrição</span></label>
+            <p>{{ selectedSensor()!.description }}</p>
+          </div>
+        }
+        
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Máquina</span></label>
+          <p>{{ selectedSensor()!.machineName }}</p>
+        </div>
+        
+        @if (selectedSensor()!.unit) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Unidade</span></label>
+            <p>{{ selectedSensor()!.unit }}</p>
+          </div>
+        }
+        
+        @if (selectedSensor()!.minValue !== undefined) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Valor Mínimo</span></label>
+            <p>{{ selectedSensor()!.minValue }}</p>
+          </div>
+        }
+        
+        @if (selectedSensor()!.maxValue !== undefined) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Valor Máximo</span></label>
+            <p>{{ selectedSensor()!.maxValue }}</p>
+          </div>
+        }
+        
+        @if (selectedSensor()!.lastValue !== undefined && selectedSensor()!.lastValue !== null) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Última Leitura</span></label>
+            <p class="text-2xl font-bold">{{ selectedSensor()!.lastValue }} {{ selectedSensor()!.unit || '' }}</p>
+            <span class="text-sm text-base-content/70">{{ formatDateTime(selectedSensor()!.lastReadingAt) }}</span>
+          </div>
+        }
+      </div>
+
+      @if (selectedSensor()!.lastValue !== undefined && selectedSensor()!.lastValue !== null) {
+        <div class="mb-6">
+          <h4 class="font-semibold mb-2">Histórico (Últimas 24 horas)</h4>
+          <div style="height: 300px;">
+            <canvas baseChart
+              [data]="chartData()"
+              [options]="chartOptions"
+              [type]="'line'">
+            </canvas>
+          </div>
+        </div>
+      }
+      
+      <div class="modal-action">
+        <button class="btn btn-primary" (click)="openForm(selectedSensor()!)">Editar</button>
+        <button class="btn" (click)="closeDetails()">Fechar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDetails()"></div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (showDeleteModal()) {
+  <div class="modal modal-open">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-4">Confirmar Exclusão</h3>
+      <p class="mb-4">
+        Tem certeza que deseja excluir o sensor
+        <strong>{{ sensorToDelete()?.name }}</strong>?
+      </p>
+      <p class="text-warning text-sm mb-6">
+        ⚠️ Esta ação não pode ser desfeita. Todos os dados de leitura serão perdidos.
+      </p>
+      <div class="modal-action">
+        <button class="btn btn-error" (click)="deleteSensor()">Excluir</button>
+        <button class="btn" (click)="cancelDelete()">Cancelar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="cancelDelete()"></div>
+  </div>
+}
+
+<!-- Sensor Form Modal -->
+@if (showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-2xl mb-4">
+        {{ selectedSensor() ? 'Editar Sensor' : 'Novo Sensor' }}
+      </h3>
+      <app-sensor-form
+        [sensor]="selectedSensor() ?? undefined"
+        (cancel)="closeForm()"
+        (save)="saveSensor($event)"
+      />
+    </div>
+    <div class="modal-backdrop" (click)="closeForm()"></div>
+  </div>
+}

@@ -1,0 +1,85 @@
+/* User form specific styles */
+
+.container {
+  max-width: 800px;
+}
+
+/* Form input states */
+.input-error,
+.select-error {
+  border-color: #dc2626;
+}
+
+.input-error:focus,
+.select-error:focus {
+  outline-color: #dc2626;
+}
+
+/* Password visibility toggle */
+.relative button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.relative button:hover svg {
+  color: #001f3f;
+}
+
+/* Checkbox styling */
+.checkbox-primary:checked {
+  background-color: #001f3f;
+  border-color: #001f3f;
+}
+
+/* Divider styling */
+.divider {
+  color: #64748b;
+  font-weight: 600;
+  margin: 1.5rem 0;
+}
+
+/* Error message styling */
+.label-text-alt.text-error {
+  color: #dc2626;
+  font-size: 0.75rem;
+}
+
+/* Loading spinner */
+.loading-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.5rem;
+}
+
+/* Form section spacing */
+.form-control {
+  position: relative;
+}
+
+/* Button disabled state */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .form-control {
+    margin-bottom: 1rem;
+  }
+
+  .flex.gap-3 {
+    flex-direction: column;
+  }
+
+  .flex.gap-3 .btn {
+    width: 100%;
+  }
+}

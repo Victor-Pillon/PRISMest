@@ -1,0 +1,54 @@
+/* Layout specific styles */
+
+.navbar {
+  min-height: 4rem;
+}
+
+.drawer-side {
+  scrollbar-width: thin;
+}
+
+.drawer-side aside {
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+}
+
+.menu-items li a {
+  font-weight: 500;
+}
+
+.menu-items li a.active {
+  background-color: theme('colors.primary');
+  color: theme('colors.primary-content');
+}
+
+.menu-items li a.active:hover {
+  background-color: theme('colors.primary');
+  opacity: 0.9;
+}
+
+.drawer-toggle:checked ~ .drawer-side {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+@media (min-width: 1024px) {
+  .drawer-side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+/* Notification badge animation */
+.indicator-item {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

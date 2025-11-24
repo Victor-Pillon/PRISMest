@@ -1,0 +1,302 @@
+<div class="device-form-container">
+    <!-- Token Display Modal -->
+    @if (createdDevice()) {
+    <div class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">✅ Dispositivo Criado com Sucesso!</h3>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-alert">
+                    <div class="modal-alert-title">⚠️ Importante!</div>
+                    <div class="modal-alert-text">Este token será exibido apenas uma vez. Copie e guarde em local
+                        seguro!</div>
+                </div>
+
+                <div class="token-field">
+                    <label class="token-label">Nome do Dispositivo</label>
+                    <input type="text" [value]="createdDevice()!.name" class="field-input" readonly />
+                </div>
+
+                <div class="token-field">
+                    <label class="token-label">ID do Dispositivo</label>
+                    <input type="text" [value]="createdDevice()!.deviceId" class="field-input" readonly />
+                </div>
+
+                <div class="token-field">
+                    <label class="token-label">🔑 Token de Autenticação</label>
+                    <div class="token-input-group">
+                        <input type="text" [value]="createdDevice()!.authToken" class="token-input" readonly
+                            #tokenInput />
+                        <button class="token-copy-btn" [class.copied]="tokenCopied()"
+                            (click)="copyToken(tokenInput.value)">
+                            @if (tokenCopied()) {
+                            ✓ Copiado!
+                            } @else {
+                            📋 Copiar
+                            }
+                        </button>
+                    </div>
+                    <div class="token-hint">Configure este token no seu dispositivo IoT</div>
+                </div>
+
+                <div class="next-steps">
+                    <div class="next-steps-title">💡 Próximos Passos:</div>
+                    <ol class="next-steps-list">
+                        <li>Copie o token acima</li>
+                        <li>Configure seu dispositivo IoT com este token</li>
+                        <li>Use o header <span class="next-steps-code">X-Device-Token</span> nas requisições</li>
+                        <li>Consulte a documentação para mais detalhes</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-primary" (click)="closeTokenModal()">
+                    Entendi, Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">
+            <span class="page-title-icon">{{ isEditMode() ? '✏️' : '➕' }}</span>
+            {{ isEditMode() ? 'Editar Dispositivo' : 'Novo Dispositivo' }}
+        </h1>
+        <p class="page-subtitle">
+            {{ isEditMode() ? 'Atualize as informações do dispositivo IoT' : 'Configure um novo dispositivo IoT para
+            monitoramento' }}
+        </p>
+    </div>
+
+    @if (loading()) {
+    <div class="loading-overlay">
+        <div class="loading-spinner-lg"></div>
+    </div>
+    } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-layout">
+            @if (error()) {
+            <div class="form-section">
+                <div class="alert alert-error">
+                    <span>❌</span>
+                    <span>{{ error() }}</span>
+                </div>
+            </div>
+            }
+
+            <!-- Basic Information -->
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="section-icon">📝</span>
+                    <div>
+                        <h3 class="section-title">Informações Básicas</h3>
+                        <p class="section-description">Dados fundamentais do dispositivo</p>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label field-label-required">Nome do Dispositivo</label>
+                    <input type="text" formControlName="name" class="field-input"
+                        [class.error]="form.get('name')?.invalid && form.get('name')?.touched"
+                        placeholder="Ex: Sensor ESP32-01" />
+                    @if (form.get('name')?.invalid && form.get('name')?.touched) {
+                    <div class="field-error">
+                        <span>⚠️</span>
+                        <span>Nome é obrigatório (3-100 caracteres)</span>
+                    </div>
+                    }
+                </div>
+
+                @if (!isEditMode()) {
+                <div class="field-group">
+                    <label class="field-label field-label-required">ID do Dispositivo</label>
+                    <input type="text" formControlName="deviceId" class="field-input"
+                        [class.error]="form.get('deviceId')?.invalid && form.get('deviceId')?.touched"
+                        placeholder="Ex: ESP32-MAC-ADDRESS" />
+                    @if (form.get('deviceId')?.invalid && form.get('deviceId')?.touched) {
+                    <div class="field-error">
+                        <span>⚠️</span>
+                        <span>ID do dispositivo é obrigatório</span>
+                    </div>
+                    }
+                </div>
+                }
+
+                <div class="field-group">
+                    <label class="field-label">Tipo</label>
+                    <input type="text" formControlName="type" class="field-input"
+                        placeholder="Ex: ESP32, Arduino, Raspberry Pi" />
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Descrição</label>
+                    <textarea formControlName="description" class="field-textarea" rows="3"
+                        placeholder="Descrição detalhada do dispositivo e sua função"></textarea>
+                </div>
+            </div>
+
+            <!-- Hardware Details -->
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="section-icon">🔧</span>
+                    <div>
+                        <h3 class="section-title">Detalhes de Hardware</h3>
+                        <p class="section-description">Especificações técnicas do dispositivo</p>
+                    </div>
+                </div>
+
+                <div class="two-col-grid">
+                    <div class="field-group">
+                        <label class="field-label">Fabricante</label>
+                        <input type="text" formControlName="manufacturer" class="field-input"
+                            placeholder="Ex: Espressif" />
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label">Modelo</label>
+                        <input type="text" formControlName="model" class="field-input"
+                            placeholder="Ex: ESP32-DevKitC" />
+                    </div>
+                </div>
+
+                <div class="two-col-grid">
+                    <div class="field-group">
+                        <label class="field-label">Número de Série</label>
+                        <input type="text" formControlName="serialNumber" class="field-input"
+                            placeholder="Ex: SN123456789" />
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label">Versão do Firmware</label>
+                        <input type="text" formControlName="firmwareVersion" class="field-input"
+                            placeholder="Ex: 1.0.0" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sensor Association -->
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="section-icon">📊</span>
+                    <div>
+                        <h3 class="section-title">Sensores Associados</h3>
+                        <p class="section-description">Selecione os sensores que este dispositivo irá monitorar</p>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-container">
+                    <div class="filter-header">
+                        <span class="filter-title">
+                            <span>🔍</span>
+                            <span>Filtrar Sensores</span>
+                        </span>
+                        @if (productionLineFilter() || machineFilter()) {
+                        <button type="button" class="clear-filters-btn" (click)="clearFilters()">
+                            ✕ Limpar Filtros
+                        </button>
+                        }
+                    </div>
+
+                    <div class="filter-grid">
+                        <div>
+                            <select class="field-select" [value]="productionLineFilter() ?? ''"
+                                (change)="onProductionLineFilterChange($any($event.target).value)">
+                                <option value="">📍 Todas as Linhas de Produção</option>
+                                @for (line of productionLines(); track line.id) {
+                                <option [value]="line.id">{{ line.name }}</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <select class="field-select" [value]="machineFilter() ?? ''"
+                                (change)="onMachineFilterChange($any($event.target).value)">
+                                <option value="">⚙️ Todas as Máquinas</option>
+                                @for (machine of filteredMachines(); track machine.id) {
+                                <option [value]="machine.id">{{ machine.name }}</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sensor List -->
+                <div class="sensor-list-container">
+                    @if (filteredSensors().length === 0) {
+                    <div class="sensor-list-empty">
+                        <div style="font-size: 3rem; margin-bottom: 0.5rem;">🔍</div>
+                        <div>Nenhum sensor disponível com os filtros selecionados</div>
+                    </div>
+                    } @else {
+                    @for (sensor of filteredSensors(); track sensor.id) {
+                    <label class="sensor-item">
+                        <input type="checkbox" class="sensor-checkbox" [checked]="isSelectedSensor(sensor.id)"
+                            (change)="toggleSensor(sensor.id)" />
+                        <div class="sensor-info">
+                            <div class="sensor-name">{{ sensor.name }}</div>
+                            <div class="sensor-hierarchy">
+                                @if (sensor.productionLineName && sensor.machineName) {
+                                <span>📍 {{ sensor.productionLineName }}</span>
+                                <span>›</span>
+                                <span>⚙️ {{ sensor.machineName }}</span>
+                                } @else if (sensor.machineName) {
+                                <span>⚙️ {{ sensor.machineName }}</span>
+                                }
+                                @if (sensor.type) {
+                                <span class="sensor-type-badge">{{ sensor.type }}</span>
+                                }
+                            </div>
+                        </div>
+                    </label>
+                    }
+                    }
+                </div>
+
+                <div class="sensor-count">
+                    <span>Exibindo {{ filteredSensors().length }} de {{ sensors().length }} sensores</span>
+                    @if (selectedSensorIds().length > 0) {
+                    <span class="sensor-count-badge">
+                        <span>✓</span>
+                        <span>{{ selectedSensorIds().length }} selecionado(s)</span>
+                    </span>
+                    }
+                </div>
+            </div>
+
+            <!-- Status -->
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="section-icon">⚡</span>
+                    <div>
+                        <h3 class="section-title">Status</h3>
+                        <p class="section-description">Configure o estado operacional do dispositivo</p>
+                    </div>
+                </div>
+
+                <label class="active-toggle">
+                    <input type="checkbox" formControlName="isActive" class="active-checkbox" />
+                    <span class="active-label">Dispositivo ativo e pronto para enviar dados</span>
+                </label>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="button" class="btn btn-cancel" (click)="cancel()">
+                    ✕ Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary" [disabled]="form.invalid || loading()">
+                    @if (loading()) {
+                    <span class="loading-spinner"></span>
+                    }
+                    <span>{{ isEditMode() ? '💾 Atualizar Dispositivo' : '➕ Criar Dispositivo' }}</span>
+                </button>
+            </div>
+        </div>
+    </form>
+    }
+</div>

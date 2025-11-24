@@ -1,0 +1,486 @@
+<div class="container mx-auto p-6">
+  <!-- Breadcrumb Navigation -->
+  <div class="text-sm breadcrumbs mb-6">
+    <ul>
+      @for (crumb of breadcrumbs(); track $index) {
+        <li>
+          @if ($index === breadcrumbs().length - 1) {
+            <span class="font-semibold">{{ crumb.label }}</span>
+          } @else {
+            <a (click)="crumb.action()" class="cursor-pointer hover:text-primary">{{ crumb.label }}</a>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+
+  <!-- Time Range Selector (visible in all views) -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      @if (viewMode() === 'overview') {
+        <h1 class="text-3xl font-bold">Dashboard</h1>
+        <p class="text-base-content/70 mt-1">Monitoramento em tempo real da produção</p>
+      } @else if (viewMode() === 'line') {
+        <h1 class="text-3xl font-bold">{{ selectedLine()?.name }}</h1>
+        <p class="text-base-content/70 mt-1">{{ selectedLine()?.description || 'Detalhes da linha de produção' }}</p>
+      } @else if (viewMode() === 'machine') {
+        <h1 class="text-3xl font-bold">{{ selectedMachine()?.name }}</h1>
+        <p class="text-base-content/70 mt-1">{{ selectedMachine()?.description || 'Detalhes da máquina' }}</p>
+      }
+    </div>
+    
+    <!-- Time Range Buttons -->
+    <div class="join">
+      <button class="join-item btn btn-sm" 
+              [class.btn-primary]="timeRange() === '1h'"
+              [class.btn-ghost]="timeRange() !== '1h'"
+              (click)="setTimeRange('1h')">1h</button>
+      <button class="join-item btn btn-sm" 
+              [class.btn-primary]="timeRange() === '24h'"
+              [class.btn-ghost]="timeRange() !== '24h'"
+              (click)="setTimeRange('24h')">24h</button>
+      <button class="join-item btn btn-sm" 
+              [class.btn-primary]="timeRange() === '7d'"
+              [class.btn-ghost]="timeRange() !== '7d'"
+              (click)="setTimeRange('7d')">7d</button>
+      <button class="join-item btn btn-sm" 
+              [class.btn-primary]="timeRange() === '30d'"
+              [class.btn-ghost]="timeRange() !== '30d'"
+              (click)="setTimeRange('30d')">30d</button>
+    </div>
+  </div>
+
+  <!-- Level 1: Overview - Production Lines Grid -->
+  @if (viewMode() === 'overview') {
+    <!-- Quick Stats Badges -->
+    <div class="flex flex-wrap gap-3 mb-6">
+      <div class="badge badge-lg gap-2 px-4 py-4">
+        <span class="text-xl">🏭</span>
+        <div class="text-left">
+          <div class="text-xs opacity-70">Linhas</div>
+          <div class="font-bold">{{ stats().linhas.ativas }}/{{ stats().linhas.total }}</div>
+        </div>
+      </div>
+      <div class="badge badge-lg gap-2 px-4 py-4">
+        <span class="text-xl">⚙️</span>
+        <div class="text-left">
+          <div class="text-xs opacity-70">Máquinas</div>
+          <div class="font-bold">{{ stats().maquinas.operacionais }}/{{ stats().maquinas.total }}</div>
+        </div>
+      </div>
+      <div class="badge badge-lg gap-2 px-4 py-4" [class.badge-warning]="stats().sensores.alerta > 0">
+        <span class="text-xl">📡</span>
+        <div class="text-left">
+          <div class="text-xs opacity-70">Sensores</div>
+          <div class="font-bold">{{ stats().sensores.online }}/{{ stats().sensores.total }}</div>
+        </div>
+      </div>
+      @if (stats().sensores.alerta > 0) {
+        <div class="badge badge-error badge-lg gap-2 px-4 py-4">
+          <span class="text-xl">⚠️</span>
+          <div class="text-left">
+            <div class="text-xs opacity-70">Alertas</div>
+            <div class="font-bold">{{ stats().sensores.alerta }}</div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Production Lines Cards Grid and Activity Feed -->
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-6 mb-6">
+      <!-- Production Lines (3 columns on xl screens) -->
+      <div class="xl:col-span-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          @for (line of productionLines(); track line.id) {
+            <div class="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2"
+                 [class.border-success]="getLineHealthStatus(line) === 'healthy'"
+                 [class.border-warning]="getLineHealthStatus(line) === 'warning'"
+                 [class.border-error]="getLineHealthStatus(line) === 'critical'"
+                 [class.border-base-300]="getLineHealthStatus(line) === 'offline'"
+                 (click)="goToLine(line)">
+              <div class="card-body">
+                <div class="flex justify-between items-start mb-3">
+                  <h2 class="card-title text-xl">{{ line.name }}</h2>
+                  <div class="badge" 
+                       [class.badge-success]="line.isActive"
+                       [class.badge-ghost]="!line.isActive">
+                    {{ line.isActive ? 'Ativa' : 'Inativa' }}
+                  </div>
+                </div>
+                
+                @if (line.description) {
+                  <p class="text-sm text-base-content/70 mb-3">{{ line.description }}</p>
+                }
+                
+                <!-- Line Stats -->
+                <div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+                  <div class="stat p-3">
+                    <div class="stat-title text-xs">Eficiência</div>
+                    <div class="stat-value text-2xl" 
+                         [class.text-success]="getLineEfficiency(line) >= 80"
+                         [class.text-warning]="getLineEfficiency(line) >= 50 && getLineEfficiency(line) < 80"
+                         [class.text-error]="getLineEfficiency(line) < 50">
+                      {{ getLineEfficiency(line) }}%
+                    </div>
+                  </div>
+                  
+                  <div class="stat p-3">
+                    <div class="stat-title text-xs">Máquinas</div>
+                    <div class="stat-value text-2xl">{{ getLineStats(line.id).maquinas }}</div>
+                  </div>
+                  
+                  <div class="stat p-3">
+                    <div class="stat-title text-xs">Sensores</div>
+                    <div class="stat-value text-2xl">{{ getLineStats(line.id).sensores }}</div>
+                  </div>
+                </div>
+                
+                <!-- Click to view indicator -->
+                <div class="text-xs text-center mt-3 text-primary opacity-70">
+                  Clique para ver detalhes →
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="col-span-full text-center py-12">
+              <div class="text-6xl mb-4">🏭</div>
+              <h3 class="text-xl font-semibold mb-2">Nenhuma linha de produção cadastrada</h3>
+              <p class="text-base-content/60">Configure suas linhas de produção para começar o monitoramento</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Activity Feed (1 column on xl screens) -->
+      <div class="xl:col-span-1">
+        <app-activity-feed></app-activity-feed>
+      </div>
+    </div>
+
+    <!-- Overview Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h3 class="card-title text-lg mb-2">Status das Linhas de Produção</h3>
+          <div class="h-64">
+            <canvas #lineStatusChart></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h3 class="card-title text-lg mb-2">Status das Máquinas</h3>
+          <div class="h-64">
+            <canvas #machineStatusChart></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h3 class="card-title text-lg mb-2">Sensores por Tipo</h3>
+          <div class="h-64">
+            <canvas #sensorTypeChart></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h3 class="card-title text-lg mb-2">Status dos Sensores</h3>
+          <div class="h-64">
+            <canvas #sensorStatusChart></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Level 2: Line Detail - Machines View -->
+  @if (viewMode() === 'line' && selectedLine()) {
+    <!-- Line Info Card -->
+    <div class="alert mb-6" 
+         [class.alert-success]="selectedLine()!.isActive"
+         [class.alert-warning]="!selectedLine()!.isActive">
+      <div class="flex justify-between items-center w-full">
+        <div>
+          <span class="font-bold">Status da Linha:</span>
+          <span class="ml-2">{{ selectedLine()!.isActive ? 'Operacional' : 'Inativa' }}</span>
+        </div>
+        <div>
+          <span class="font-bold">Eficiência Geral:</span>
+          <span class="ml-2 text-xl">{{ getLineEfficiency(selectedLine()!) }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Machines Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      @for (machine of filteredMachines(); track machine.id) {
+        <div class="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer border-2"
+             [class.border-success]="getMachineHealthStatus(machine) === 'healthy'"
+             [class.border-warning]="getMachineHealthStatus(machine) === 'warning'"
+             [class.border-error]="getMachineHealthStatus(machine) === 'critical'"
+             [class.border-base-300]="getMachineHealthStatus(machine) === 'offline'"
+             (click)="goToMachine(machine)">
+          <div class="card-body">
+            <div class="flex justify-between items-start mb-3">
+              <div>
+                <h2 class="card-title text-lg">{{ machine.name }}</h2>
+                @if (machine.model) {
+                  <p class="text-xs text-base-content/60">{{ machine.model }}</p>
+                }
+              </div>
+              <div class="badge" 
+                   [class.badge-success]="machine.isActive"
+                   [class.badge-ghost]="!machine.isActive">
+                {{ machine.isActive ? 'Ativa' : 'Inativa' }}
+              </div>
+            </div>
+            
+            @if (machine.description) {
+              <p class="text-sm text-base-content/70 mb-3">{{ machine.description }}</p>
+            }
+            
+            <!-- Machine Stats -->
+            <div class="stats stats-vertical shadow w-full">
+              <div class="stat p-3">
+                <div class="stat-title text-xs">Sensores</div>
+                <div class="stat-value text-xl">{{ machine.sensorCount }}</div>
+                <div class="stat-desc text-xs">
+                  {{ getActiveSensorCount(machine.id) }} ativos
+                </div>
+              </div>
+            </div>
+            
+            <!-- Health Status Indicator -->
+            <div class="mt-3 p-2 rounded text-center text-sm font-semibold"
+                 [class.bg-success]="getMachineHealthStatus(machine) === 'healthy'"
+                 [class.text-success-content]="getMachineHealthStatus(machine) === 'healthy'"
+                 [class.bg-warning]="getMachineHealthStatus(machine) === 'warning'"
+                 [class.text-warning-content]="getMachineHealthStatus(machine) === 'warning'"
+                 [class.bg-error]="getMachineHealthStatus(machine) === 'critical'"
+                 [class.text-error-content]="getMachineHealthStatus(machine) === 'critical'"
+                 [class.bg-base-300]="getMachineHealthStatus(machine) === 'offline'"
+                 [class.text-base-content]="getMachineHealthStatus(machine) === 'offline'">
+              @if (getMachineHealthStatus(machine) === 'healthy') {
+                ✓ Saudável
+              } @else if (getMachineHealthStatus(machine) === 'warning') {
+                ⚠ Atenção
+              } @else if (getMachineHealthStatus(machine) === 'critical') {
+                ⚠️ Crítico
+              } @else {
+                ⚫ Offline
+              }
+            </div>
+            
+            <!-- Click to view indicator -->
+            <div class="text-xs text-center mt-3 text-primary opacity-70">
+              Clique para ver sensores →
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="col-span-full text-center py-12">
+          <div class="text-6xl mb-4">⚙️</div>
+          <h3 class="text-xl font-semibold mb-2">Nenhuma máquina cadastrada nesta linha</h3>
+          <p class="text-base-content/60">Adicione máquinas para começar o monitoramento</p>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Level 3: Machine Detail - Sensors View -->
+  @if (viewMode() === 'machine' && selectedMachine()) {
+    <!-- Machine Info Card -->
+    <div class="alert mb-6" 
+         [class.alert-success]="selectedMachine()!.isActive"
+         [class.alert-warning]="!selectedMachine()!.isActive">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-2">
+        <div>
+          <span class="font-bold">Status da Máquina:</span>
+          <span class="ml-2">{{ selectedMachine()!.isActive ? 'Operacional' : 'Inativa' }}</span>
+        </div>
+        @if (selectedMachine()!.model) {
+          <div>
+            <span class="font-bold">Modelo:</span>
+            <span class="ml-2">{{ selectedMachine()!.model }}</span>
+          </div>
+        }
+        @if (selectedMachine()!.manufacturer) {
+          <div>
+            <span class="font-bold">Fabricante:</span>
+            <span class="ml-2">{{ selectedMachine()!.manufacturer }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Sensors Grid with Real-time Data -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      @for (sensor of filteredSensors(); track sensor.id) {
+        <div class="card bg-base-100 shadow-lg border-2"
+             [class.border-success]="isSensorInRange(sensor)"
+             [class.border-warning]="isSensorOutOfRange(sensor)"
+             [class.border-base-300]="!sensor.isActive || sensor.lastValue === undefined">
+          <div class="card-body p-4">
+            <!-- Sensor Header -->
+            <div class="flex justify-between items-start mb-2">
+              <div class="flex-1">
+                <h3 class="font-bold text-sm">{{ sensor.name }}</h3>
+                <p class="text-xs text-base-content/60">{{ sensor.type }}</p>
+              </div>
+              <div class="badge badge-sm" 
+                   [class.badge-success]="sensor.isActive"
+                   [class.badge-ghost]="!sensor.isActive">
+                {{ sensor.isActive ? 'ON' : 'OFF' }}
+              </div>
+            </div>
+            
+            <!-- Current Value Display -->
+            <div class="text-center my-3">
+              @if (sensor.lastValue !== undefined && sensor.lastValue !== null) {
+                <div class="text-3xl font-bold"
+                     [class.text-success]="isSensorInRange(sensor)"
+                     [class.text-warning]="isSensorOutOfRange(sensor)">
+                  {{ sensor.lastValue.toFixed(2) }}
+                </div>
+                @if (sensor.unit) {
+                  <div class="text-xs text-base-content/60">{{ sensor.unit }}</div>
+                }
+              } @else {
+                <div class="text-2xl text-base-content/40">--</div>
+                <div class="text-xs text-base-content/40">Sem dados</div>
+              }
+            </div>
+            
+            <!-- Min/Max Thresholds -->
+            @if (sensor.minValue !== undefined || sensor.maxValue !== undefined) {
+              <div class="flex justify-between text-xs text-base-content/60 mb-2">
+                <span>Min: {{ sensor.minValue ?? '--' }}</span>
+                <span>Max: {{ sensor.maxValue ?? '--' }}</span>
+              </div>
+            }
+            
+            <!-- Last Reading Time -->
+            @if (sensor.lastReadingAt) {
+              <div class="text-xs text-center text-base-content/50">
+                {{ formatDateTime(sensor.lastReadingAt) }}
+              </div>
+            }
+            
+            <!-- Alert Indicator -->
+            @if (isSensorOutOfRange(sensor)) {
+              <div class="alert alert-warning py-2 mt-2">
+                <span class="text-xs">⚠️ Fora do limite</span>
+              </div>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="col-span-full text-center py-12">
+          <div class="text-6xl mb-4">📡</div>
+          <h3 class="text-xl font-semibold mb-2">Nenhum sensor cadastrado nesta máquina</h3>
+          <p class="text-base-content/60">Adicione sensores para começar o monitoramento</p>
+        </div>
+      }
+    </div>
+
+    <!-- Sensor Charts Section -->
+    @if (filteredSensors().length > 0) {
+      <div class="mt-8">
+        <h2 class="text-2xl font-bold mb-4">Gráficos de Tendência - {{ getTimeRangeLabel() }}</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          @for (sensor of filteredSensors().slice(0, 6); track sensor.id) {
+            <div class="card bg-base-100 shadow-xl">
+              <div class="card-body">
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <h3 class="card-title text-lg">{{ sensor.name }}</h3>
+                    <p class="text-sm text-base-content/60">{{ sensor.type }}</p>
+                  </div>
+                  <div class="badge" 
+                       [class.badge-success]="sensor.isActive"
+                       [class.badge-ghost]="!sensor.isActive">
+                    {{ sensor.isActive ? 'Ativo' : 'Inativo' }}
+                  </div>
+                </div>
+                
+                <!-- Chart Canvas -->
+                <div class="h-64 relative">
+                  <!-- Canvas is always present for Chart.js -->
+                  <canvas [id]="'sensorChart' + sensor.id" 
+                          [class.hidden]="getSensorChartState(sensor.id) !== 'loaded'"></canvas>
+                  
+                  <!-- Loading State -->
+                  @if (getSensorChartState(sensor.id) === 'loading') {
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-base-content/50 bg-base-100">
+                      <span class="loading loading-spinner loading-lg mb-2"></span>
+                      <p class="text-sm">Carregando dados...</p>
+                    </div>
+                  }
+                  
+                  <!-- No Data State -->
+                  @if (getSensorChartState(sensor.id) === 'no-data') {
+                    <div class="flex items-center justify-center h-full text-base-content/50 bg-base-100">
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 mb-2 w-full" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            <p class="text-sm text-center">Sem dados disponíveis</p>
+                        </div>
+                    </div>
+                  }
+                  
+                  <!-- Error State -->
+                  @if (getSensorChartState(sensor.id) === 'error') {
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-error/70 bg-base-100">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p class="text-sm">Erro ao carregar dados</p>
+                    </div>
+                  }
+                </div>
+                
+                <!-- Current Value Display -->
+                <div class="stats shadow mt-4">
+                  <div class="stat p-3">
+                    <div class="stat-title text-xs">Valor Atual</div>
+                    <div class="stat-value text-xl"
+                         [class.text-success]="isSensorInRange(sensor)"
+                         [class.text-warning]="isSensorOutOfRange(sensor)">
+                      {{ sensor.lastValue !== undefined && sensor.lastValue !== null ? sensor.lastValue.toFixed(2) : '--' }}
+                      <span class="text-sm ml-1">{{ sensor.unit || '' }}</span>
+                    </div>
+                    @if (sensor.lastReadingAt) {
+                      <div class="stat-desc text-xs">{{ formatDateTime(sensor.lastReadingAt) }}</div>
+                    }
+                  </div>
+                  
+                  @if (sensor.minValue !== undefined || sensor.maxValue !== undefined) {
+                    <div class="stat p-3">
+                      <div class="stat-title text-xs">Limites</div>
+                      <div class="stat-value text-sm">
+                        {{ sensor.minValue ?? '--' }} / {{ sensor.maxValue ?? '--' }}
+                      </div>
+                      <div class="stat-desc text-xs">Min / Max</div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+        
+        @if (filteredSensors().length > 6) {
+          <div class="alert alert-info mt-6">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span>Mostrando 6 de {{ filteredSensors().length }} sensores. Os gráficos são limitados por desempenho.</span>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

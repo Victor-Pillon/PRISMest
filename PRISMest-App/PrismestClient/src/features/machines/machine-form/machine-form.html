@@ -1,0 +1,116 @@
+<form [formGroup]="machineForm" (ngSubmit)="onSubmit()" class="space-y-4">
+  <!-- Identificação -->
+  <div class="card bg-base-200/50">
+    <div class="card-body p-3">
+      <h3 class="card-title text-sm mb-2 flex items-center gap-2">
+        <span class="text-lg">🏷️</span>
+        Identificação da Máquina
+      </h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Nome -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Nome da Máquina *</span>
+          </label>
+          <input type="text" 
+                 formControlName="name" 
+                 placeholder="Ex: Torno CNC 01"
+                 class="input input-bordered focus:input-accent"
+                 [class.input-error]="machineForm.get('name')?.invalid && machineForm.get('name')?.touched">
+          @if (machineForm.get('name')?.invalid && machineForm.get('name')?.touched) {
+            <label class="label">
+              <span class="label-text-alt text-error">Nome é obrigatório (mínimo 3 caracteres)</span>
+            </label>
+          }
+        </div>
+
+        <!-- Linha de Produção -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Linha de Produção *</span>
+          </label>
+          <select formControlName="productionLineId" 
+                  class="select select-bordered focus:select-accent"
+                  [class.select-error]="machineForm.get('productionLineId')?.invalid && machineForm.get('productionLineId')?.touched">
+            <option value="">Selecione a linha</option>
+            @for (line of productionLines(); track line.id) {
+              <option [value]="line.id">📍 {{ line.name }}</option>
+            }
+          </select>
+          @if (machineForm.get('productionLineId')?.invalid && machineForm.get('productionLineId')?.touched) {
+            <label class="label">
+              <span class="label-text-alt text-error">Linha de produção é obrigatória</span>
+            </label>
+          }
+        </div>
+
+        <!-- Fabricante -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Fabricante</span>
+          </label>
+          <input type="text" 
+                 formControlName="manufacturer" 
+                 placeholder="Ex: Romi, Haas, DMG Mori"
+                 class="input input-bordered focus:input-accent">
+        </div>
+
+        <!-- Modelo -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Modelo</span>
+          </label>
+          <input type="text" 
+                 formControlName="model" 
+                 placeholder="Ex: Galaxy 30"
+                 class="input input-bordered focus:input-accent">
+        </div>
+
+        <!-- Status -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Status</span>
+          </label>
+          <select formControlName="isActive" class="select select-bordered focus:select-accent">
+            <option [ngValue]="true">✅ Ativa</option>
+            <option [ngValue]="false">⚫ Inativa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Descrição -->
+  <div class="card bg-base-200/50">
+    <div class="card-body p-3">
+      <h3 class="card-title text-sm mb-2 flex items-center gap-2">
+        <span class="text-lg">📝</span>
+        Descrição
+      </h3>
+      
+      <div class="form-control">
+        <textarea formControlName="description" 
+                  rows="2"
+                  placeholder="Informações adicionais sobre a máquina..."
+                  class="textarea textarea-bordered focus:textarea-accent"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Actions -->
+  <div class="flex justify-end gap-3 pt-4 border-t border-base-300">
+    <button type="button" 
+            class="btn btn-ghost" 
+            (click)="cancel()">
+      <span class="text-lg">✖️</span>
+      Cancelar
+    </button>
+    <button type="submit" 
+            class="btn btn-accent"
+            [disabled]="machineForm.invalid || isSubmitting()">
+      <span class="text-lg">💾</span>
+      {{ machine() ? 'Atualizar' : 'Criar' }} Máquina
+    </button>
+  </div>
+</form>

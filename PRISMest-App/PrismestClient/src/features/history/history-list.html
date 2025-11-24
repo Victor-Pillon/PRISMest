@@ -1,0 +1,341 @@
+<div class="container mx-auto p-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-3xl font-bold">Histórico</h1>
+      <p class="text-base-content/70">Registro de leituras e eventos do sistema</p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div role="tablist" class="tabs tabs-boxed mb-6">
+    <a role="tab" 
+       class="tab font-semibold"
+       [class.tab-active]="activeTab() === 'eventos'"
+       (click)="setActiveTab('eventos')">
+      Eventos do Sistema
+      <span class="badge badge-sm ml-2">{{ eventsStats().total }}</span>
+    </a>
+    <a role="tab" 
+       class="tab font-semibold"
+       [class.tab-active]="activeTab() === 'leituras'"
+       (click)="setActiveTab('leituras')">
+      Leituras de Sensores
+      <span class="badge badge-sm ml-2">{{ readingsStats().total }}</span>
+    </a>
+  </div>
+
+  <!-- Stats Cards -->
+  @if (activeTab() === 'eventos') {
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Total de Eventos</div>
+        <div class="stat-value text-primary">{{ eventsStats().total }}</div>
+      </div>
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Resolvidos</div>
+        <div class="stat-value text-success">{{ eventsStats().resolvidos }}</div>
+      </div>
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Pendentes</div>
+        <div class="stat-value text-warning">{{ eventsStats().pendentes }}</div>
+      </div>
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Críticos</div>
+        <div class="stat-value text-error">{{ eventsStats().criticos }}</div>
+      </div>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Total de Leituras</div>
+        <div class="stat-value text-primary">{{ readingsStats().total }}</div>
+      </div>
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Em Alerta</div>
+        <div class="stat-value text-warning">{{ readingsStats().alertas }}</div>
+      </div>
+      <div class="stat bg-base-200 rounded-lg">
+        <div class="stat-title">Normal</div>
+        <div class="stat-value text-success">{{ readingsStats().normal }}</div>
+      </div>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="card bg-base-100 shadow-sm mb-6">
+    <div class="card-body">
+      <h2 class="card-title text-lg mb-4">Filtros</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Data Início -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text">Data Início</span>
+          </label>
+          <input type="date" 
+                 class="input input-bordered"
+                 [(ngModel)]="dataInicio"
+                 (ngModelChange)="currentPage.set(1)">
+        </div>
+
+        <!-- Data Fim -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text">Data Fim</span>
+          </label>
+          <input type="date" 
+                 class="input input-bordered"
+                 [(ngModel)]="dataFim"
+                 (ngModelChange)="currentPage.set(1)">
+        </div>
+
+        <!-- Filtros específicos para Eventos -->
+        @if (activeTab() === 'eventos') {
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text">Tipo de Evento</span>
+            </label>
+            <select class="select select-bordered"
+                    [(ngModel)]="tipoEvento"
+                    (ngModelChange)="currentPage.set(1)">
+              <option value="">Todos</option>
+              <option [value]="EventType.ALERTA">Alerta</option>
+              <option [value]="EventType.FALHA">Falha</option>
+              <option [value]="EventType.MANUTENCAO">Manutenção</option>
+              <option [value]="EventType.CALIBRACAO">Calibração</option>
+              <option [value]="EventType.CONFIGURACAO">Configuração</option>
+              <option [value]="EventType.SISTEMA">Sistema</option>
+              <option [value]="EventType.USUARIO">Usuário</option>
+            </select>
+          </div>
+
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text">Severidade</span>
+            </label>
+            <select class="select select-bordered"
+                    [(ngModel)]="severidade"
+                    (ngModelChange)="currentPage.set(1)">
+              <option value="">Todas</option>
+              <option [value]="EventSeverity.CRITICO">Crítico</option>
+              <option [value]="EventSeverity.ALTO">Alto</option>
+              <option [value]="EventSeverity.MEDIO">Médio</option>
+              <option [value]="EventSeverity.BAIXO">Baixo</option>
+              <option [value]="EventSeverity.INFO">Informação</option>
+            </select>
+          </div>
+        }
+      </div>
+
+      <!-- Checkboxes -->
+      <div class="flex gap-4 mt-4">
+        @if (activeTab() === 'leituras') {
+          <label class="label cursor-pointer gap-2">
+            <input type="checkbox" 
+                   class="checkbox checkbox-primary"
+                   [(ngModel)]="apenasAlertas"
+                   (ngModelChange)="currentPage.set(1)">
+            <span class="label-text">Apenas Alertas</span>
+          </label>
+        } @else {
+          <label class="label cursor-pointer gap-2">
+            <input type="checkbox" 
+                   class="checkbox checkbox-primary"
+                   [(ngModel)]="apenasNaoResolvidos"
+                   (ngModelChange)="currentPage.set(1)">
+            <span class="label-text">Apenas Não Resolvidos</span>
+          </label>
+        }
+
+        <button class="btn btn-ghost btn-sm" (click)="clearFilters()">
+          Limpar Filtros
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  @if (activeTab() === 'eventos') {
+    <!-- Eventos Table -->
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <div class="overflow-x-auto">
+          <table class="table table-zebra">
+            <thead>
+              <tr>
+                <th>Data/Hora</th>
+                <th>Tipo</th>
+                <th>Severidade</th>
+                <th>Origem</th>
+                <th>Título</th>
+                <th>Status</th>
+                <th>Usuário</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of paginatedEvents(); track event.id) {
+                <tr class="hover">
+                  <td class="font-mono text-sm">{{ formatDateTime(event.timestamp) }}</td>
+                  <td>
+                    <span class="badge badge-sm" [class]="getEventTypeClass(event.tipo)">
+                      {{ event.tipo }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm" [class]="getSeverityClass(event.severidade)">
+                      {{ event.severidade }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="text-sm">
+                      <div class="font-semibold">{{ event.origemNome }}</div>
+                      <div class="text-base-content/60">{{ event.origem }}</div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="text-sm max-w-xs">
+                      <div class="font-semibold">{{ event.titulo }}</div>
+                      <div class="text-base-content/60 truncate">{{ event.descricao }}</div>
+                    </div>
+                  </td>
+                  <td>
+                    @if (event.resolvido) {
+                      <div class="flex items-center gap-2">
+                        <span class="badge badge-success badge-sm">Resolvido</span>
+                      </div>
+                    } @else {
+                      <span class="badge badge-warning badge-sm">Pendente</span>
+                    }
+                  </td>
+                  <td class="text-sm">
+                    <div>{{ event.usuario }}</div>
+                    @if (event.resolvido && event.resolvidoPor) {
+                      <div class="text-xs text-base-content/60">
+                        Por: {{ event.resolvidoPor }}
+                      </div>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center py-8 text-base-content/60">
+                    Nenhum evento encontrado com os filtros selecionados
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPagesEvents() > 1) {
+          <div class="flex justify-center mt-6">
+            <div class="join">
+              <button class="join-item btn btn-sm"
+                      [disabled]="currentPage() === 1"
+                      (click)="goToPage(currentPage() - 1)">
+                «
+              </button>
+              @for (page of [].constructor(totalPagesEvents()); track $index) {
+                <button class="join-item btn btn-sm"
+                        [class.btn-active]="currentPage() === $index + 1"
+                        (click)="goToPage($index + 1)">
+                  {{ $index + 1 }}
+                </button>
+              }
+              <button class="join-item btn btn-sm"
+                      [disabled]="currentPage() === totalPagesEvents()"
+                      (click)="goToPage(currentPage() + 1)">
+                »
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- Leituras Table -->
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body">
+        <div class="overflow-x-auto">
+          <table class="table table-zebra">
+            <thead>
+              <tr>
+                <th>Data/Hora</th>
+                <th>Sensor</th>
+                <th>Tipo</th>
+                <th>Máquina</th>
+                <th>Linha</th>
+                <th>Valor</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (reading of paginatedReadings(); track reading.id) {
+                <tr class="hover" [class.bg-error/10]="reading.emAlerta">
+                  <td class="font-mono text-sm">{{ formatDateTime(reading.timestamp) }}</td>
+                  <td class="font-medium">{{ reading.sensorNome }}</td>
+                  <td>
+                    <span class="badge badge-sm badge-outline">{{ reading.sensorTipo }}</span>
+                  </td>
+                  <td class="text-sm">{{ reading.maquinaNome }}</td>
+                  <td class="text-sm">{{ reading.linhaNome }}</td>
+                  <td>
+                    <span class="font-mono font-semibold"
+                          [class.text-error]="reading.emAlerta">
+                      {{ reading.valor }} {{ reading.unidadeMedida }}
+                    </span>
+                    @if (reading.emAlerta) {
+                      <div class="text-xs text-error">
+                        Limite: {{ reading.alertaMinimo }} - {{ reading.alertaMaximo }}
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    @if (reading.emAlerta) {
+                      <span class="badge badge-error badge-sm">Alerta</span>
+                    } @else {
+                      <span class="badge badge-success badge-sm">Normal</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center py-8 text-base-content/60">
+                    Nenhuma leitura encontrada com os filtros selecionados
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPagesReadings() > 1) {
+          <div class="flex justify-center mt-6">
+            <div class="join">
+              <button class="join-item btn btn-sm"
+                      [disabled]="currentPage() === 1"
+                      (click)="goToPage(currentPage() - 1)">
+                «
+              </button>
+              @for (page of [].constructor(totalPagesReadings()); track $index) {
+                <button class="join-item btn btn-sm"
+                        [class.btn-active]="currentPage() === $index + 1"
+                        (click)="goToPage($index + 1)">
+                  {{ $index + 1 }}
+                </button>
+              }
+              <button class="join-item btn btn-sm"
+                      [disabled]="currentPage() === totalPagesReadings()"
+                      (click)="goToPage(currentPage() + 1)">
+                »
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

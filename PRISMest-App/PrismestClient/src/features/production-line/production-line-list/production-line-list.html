@@ -1,0 +1,232 @@
+<div class="container mx-auto p-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-3xl font-bold">Linhas de Produção</h1>
+      <p class="text-base-content/70 mt-1">Gerenciamento de linhas de produção industriais</p>
+    </div>
+    <button class="btn btn-primary" (click)="openForm()">
+      <span class="text-xl">+</span>
+      Nova Linha
+    </button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Total</div>
+        <div class="stat-value text-2xl">{{ stats().total }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Ativas</div>
+        <div class="stat-value text-2xl text-success">{{ stats().active }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Inativas</div>
+        <div class="stat-value text-2xl text-error">{{ stats().inactive }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <div class="card bg-base-100 shadow-xl mb-6">
+    <div class="card-body">
+      <div class="flex flex-col md:flex-row gap-4">
+        <!-- Search -->
+        <div class="form-control flex-1">
+          <input
+            type="text"
+            placeholder="Buscar por nome ou descrição..."
+            class="input input-bordered w-full"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </div>
+
+        <!-- Status Filter -->
+        <div class="form-control w-full md:w-48">
+          <select
+            class="select select-bordered"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <option value="TODOS">Todos os Status</option>
+            <option value="ACTIVE">Ativas</option>
+            <option value="INACTIVE">Inativas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-sm text-base-content/70 mt-2">
+        Exibindo {{ filteredLines().length }} de {{ stats().total }} linhas de produção
+      </div>
+    </div>
+  </div>
+
+  <!-- Production Lines Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    @if (filteredLines().length === 0) {
+      <div class="col-span-full">
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body text-center py-12">
+            <p class="text-base-content/50">
+              @if (searchTerm() || statusFilter() !== 'TODOS') {
+                Nenhuma linha encontrada com os filtros aplicados.
+              } @else {
+                Nenhuma linha cadastrada. Clique em "Nova Linha" para adicionar.
+              }
+            </p>
+          </div>
+        </div>
+      </div>
+    }
+    
+    @for (line of filteredLines(); track line.id) {
+      <div class="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-3">
+            <h2 class="card-title text-lg">{{ line.name }}</h2>
+            <span class="badge" [class]="getStatusBadgeClass(line.isActive)">
+              {{ getStatusLabel(line.isActive) }}
+            </span>
+          </div>
+
+          <p class="text-sm text-base-content/70 mb-4 line-clamp-2">
+            {{ line.description || 'Sem descrição' }}
+          </p>
+
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold">🏭</span>
+              <span>{{ line.machineCount }} máquinas</span>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <span class="font-semibold">�</span>
+              <span>Criada em: {{ formatDate(line.createdAt) }}</span>
+            </div>
+
+            @if (line.updatedAt) {
+              <div class="flex items-center gap-2">
+                <span class="font-semibold">🔄</span>
+                <span>Atualizada: {{ formatDate(line.updatedAt) }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="card-actions justify-end mt-4">
+            <button
+              class="btn btn-ghost btn-sm"
+              (click)="viewDetails(line)"
+              title="Ver detalhes"
+            >
+              👁️ Detalhes
+            </button>
+            <button
+              class="btn btn-ghost btn-sm"
+              (click)="openForm(line)"
+              title="Editar"
+            >
+              ✏️ Editar
+            </button>
+            <button
+              class="btn btn-ghost btn-sm text-error"
+              (click)="confirmDelete(line)"
+              title="Excluir"
+            >
+              🗑️
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Production Line Details Modal -->
+@if (selectedLine() && !showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-2xl mb-4">{{ selectedLine()!.name }}</h3>
+      
+      <div class="mb-4">
+        <span class="badge badge-lg" [class]="getStatusBadgeClass(selectedLine()!.isActive)">
+          {{ getStatusLabel(selectedLine()!.isActive) }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Descrição</span></label>
+          <p>{{ selectedLine()!.description || 'Sem descrição' }}</p>
+        </div>
+        
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Máquinas</span></label>
+          <p>{{ selectedLine()!.machineCount }} máquinas associadas</p>
+        </div>
+        
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Data de Criação</span></label>
+          <p>{{ formatDate(selectedLine()!.createdAt) }}</p>
+        </div>
+        
+        @if (selectedLine()!.updatedAt) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Última Atualização</span></label>
+            <p>{{ formatDate(selectedLine()!.updatedAt) }}</p>
+          </div>
+        }
+      </div>
+      
+      <div class="modal-action">
+        <button class="btn btn-primary" (click)="openForm(selectedLine()!)">Editar</button>
+        <button class="btn" (click)="closeDetails()">Fechar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDetails()"></div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (showDeleteModal()) {
+  <div class="modal modal-open">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-4">Confirmar Exclusão</h3>
+      <p class="mb-4">
+        Tem certeza que deseja excluir a linha de produção
+        <strong>{{ lineToDelete()?.name }}</strong>?
+      </p>
+      <p class="text-warning text-sm mb-6">
+        ⚠️ Esta ação não pode ser desfeita. Todas as máquinas associadas precisam ser removidas primeiro.
+      </p>
+      <div class="modal-action">
+        <button class="btn btn-error" (click)="deleteLine()">Excluir</button>
+        <button class="btn" (click)="cancelDelete()">Cancelar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="cancelDelete()"></div>
+  </div>
+}
+
+<!-- Production Line Form Modal (Placeholder) -->
+@if (showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-4xl">
+      <h3 class="font-bold text-2xl mb-4">
+        {{ selectedLine() ? 'Editar Linha de Produção' : 'Nova Linha de Produção' }}
+      </h3>
+      <app-production-line-form
+        [line]="selectedLine()"
+        (onClose)="closeForm()"
+        (onSave)="saveLine($event)"
+      />
+    </div>
+    <div class="modal-backdrop" (click)="closeForm()"></div>
+  </div>
+}

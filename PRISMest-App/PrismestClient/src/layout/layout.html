@@ -1,0 +1,137 @@
+<div class="drawer lg:drawer-open">
+  <input
+    id="main-drawer"
+    type="checkbox"
+    class="drawer-toggle"
+    [checked]="isDrawerOpen()"
+    (change)="toggleDrawer()"
+  />
+  
+  <div class="drawer-content flex flex-col">
+    <!-- Navbar -->
+    <nav class="navbar bg-primary text-primary-content shadow-lg sticky top-0 z-50">
+      <div class="flex-none lg:hidden">
+        <label for="main-drawer" class="btn btn-square btn-ghost">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            class="inline-block w-6 h-6 stroke-current"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 6h16M4 12h16M4 18h16"
+            ></path>
+          </svg>
+        </label>
+      </div>
+      
+      <div class="flex-1 flex flex-row px-2 mx-2 items-center">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-10">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12.75 19.5v-.75a7.5 7.5 0 0 0-7.5-7.5H4.5m0-6.75h.75c7.87 0 14.25 6.38 14.25 14.25v.75M6 18.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+        </svg>
+        <span class="text-xl font-bold">{{ title() }}</span>
+        <span class="text-sm ml-3 opacity-80">Sistema de Monitoramento IoT</span>
+      </div>
+      
+      <div class="flex-none">
+        <!-- Notifications -->
+        <div class="dropdown dropdown-end">
+          <label tabindex="0" class="btn btn-ghost btn-circle">
+            <div class="indicator">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
+              @if (notifications().length > 0) {
+                <span class="badge badge-sm badge-error indicator-item">{{ notifications().length }}</span>
+              }
+            </div>
+          </label>
+          <div
+            tabindex="0"
+            class="dropdown-content mt-3 z-10 card card-compact w-80 bg-base-100 text-base-content shadow-lg"
+          >
+            <div class="card-body">
+              <h3 class="card-title text-base">Notificações</h3>
+              @if (notifications().length > 0) {
+                <ul class="menu menu-compact p-0">
+                  @for (notification of notifications(); track notification.id) {
+                    <li>
+                      <a class="flex flex-col items-start gap-1 py-3">
+                        <div class="flex w-full items-center justify-between">
+                          <span class="font-semibold text-sm">{{ notification.title }}</span>
+                          <span class="text-xs opacity-60">{{ notification.time }}</span>
+                        </div>
+                        <span class="text-xs opacity-80">{{ notification.message }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+                <div class="card-actions justify-end mt-2">
+                  <button class="btn btn-sm btn-ghost" (click)="clearNotifications()">Limpar tudo</button>
+                </div>
+              } @else {
+                <p class="text-sm text-center opacity-60 py-4">Nenhuma notificação</p>
+              }
+            </div>
+          </div>
+        </div>
+        
+      <!-- User Menu -->
+      <div class="dropdown dropdown-end">
+        <label tabindex="0" class="btn btn-ghost btn-circle avatar">
+          <div class="w-10 rounded-full bg-base-100 text-primary flex items-center justify-center">
+            <span class="text-lg font-semibold">U</span>
+          </div>
+        </label>
+        <ul
+          tabindex="0"
+          class="menu menu-sm dropdown-content mt-3 z-1 p-2 shadow-lg bg-base-100 text-base-content rounded-box w-52"
+        >
+          <li><a (click)="logout()">Sair</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>    <!-- Page Content -->
+    <main class="flex-1 bg-base-200">
+      <router-outlet />
+    </main>
+  </div>
+  
+  <!-- Side Drawer -->
+  <div class="drawer-side z-40">
+    <label for="main-drawer" class="drawer-overlay" (click)="closeDrawer()"></label>
+    <aside class="menu p-4 w-65 min-h-full bg-base-100 text-base-content">
+
+      <!-- Navigation Items -->
+      <ul class="menu-items">
+        @for (item of navItems; track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              (click)="closeDrawer()"
+              class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors"
+            >
+              <span class="text-2xl">{{ item.icon }}</span>
+              <span class="text-base font-medium">{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+</div>

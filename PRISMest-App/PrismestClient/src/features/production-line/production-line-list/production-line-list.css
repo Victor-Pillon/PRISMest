@@ -1,0 +1,38 @@
+/* Production lines page styles */
+
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.badge {
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+}
+
+.stats {
+  background: theme('colors.base-100');
+}
+
+.stat-value {
+  font-weight: 700;
+}
+
+.card {
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.divider {
+  margin: 0.5rem 0;
+}

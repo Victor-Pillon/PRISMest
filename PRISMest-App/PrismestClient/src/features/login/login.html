@@ -1,0 +1,86 @@
+<div class="min-h-screen flex items-center justify-center bg-base-200 px-4">
+  <div class="card w-full max-w-md bg-base-100 shadow-xl">
+    <div class="card-body">
+      <!-- Logo/Title Section -->
+      <div class="text-center mb-6">
+        <h1 class="text-3xl font-bold text-primary mb-2">Prismest</h1>
+        <p class="text-base-content/70">Sistema de Monitoramento IoT</p>
+      </div>
+
+      <!-- Login Form -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <!-- Username Field -->
+        <div class="form-control w-full mb-4">
+          <label class="label">
+            <span class="label-text font-semibold">Usuário</span>
+          </label>
+          <input
+            type="text"
+            formControlName="username"
+            placeholder="seu.usuario"
+            class="input input-bordered w-full"
+            [class.input-error]="usernameControl?.invalid && usernameControl?.touched"
+          />
+          @if (usernameControl?.invalid && usernameControl?.touched) {
+            <label class="label">
+              @if (usernameControl?.errors?.['required']) {
+                <span class="label-text-alt text-error">Usuário é obrigatório</span>
+              }
+            </label>
+          }
+        </div>
+
+        <!-- Password Field -->
+        <div class="form-control w-full mb-6">
+          <label class="label">
+            <span class="label-text font-semibold">Senha</span>
+          </label>
+          <input
+            type="password"
+            formControlName="password"
+            placeholder="••••••••"
+            class="input input-bordered w-full"
+            [class.input-error]="passwordControl?.invalid && passwordControl?.touched"
+          />
+          @if (passwordControl?.invalid && passwordControl?.touched) {
+            <label class="label">
+              @if (passwordControl?.errors?.['required']) {
+                <span class="label-text-alt text-error">Senha é obrigatória</span>
+              }
+              @if (passwordControl?.errors?.['minlength']) {
+                <span class="label-text-alt text-error">Senha deve ter no mínimo 8 caracteres</span>
+              }
+            </label>
+          }
+        </div>
+
+        <!-- Error Message -->
+        @if (errorMessage()) {
+          <div class="alert alert-error mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Submit Button -->
+        <div class="form-control mt-6">
+          <button
+            type="submit"
+            class="btn btn-primary w-full"
+            [class.loading]="isLoading()"
+            [disabled]="isLoading()"
+          >
+            @if (isLoading()) {
+              <span class="loading loading-spinner"></span>
+              Entrando...
+            } @else {
+              Entrar
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

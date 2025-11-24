@@ -1,0 +1,14 @@
+/* Login page specific styles */
+
+.card {
+  border: 1px solid theme('colors.base-300');
+}
+
+.input:focus {
+  outline: none;
+  outline-offset: 2px;
+}
+
+.input-error {
+  border-color: theme('colors.error');
+}

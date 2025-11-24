@@ -1,0 +1,158 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+  <!-- Identificação -->
+  <div class="card bg-base-200/50">
+    <div class="card-body p-3">
+      <h3 class="card-title text-sm mb-2 flex items-center gap-2">
+        <span class="text-lg">🏷️</span>
+        Identificação do Sensor
+      </h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Nome -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Nome do Sensor *</span>
+          </label>
+          <input type="text" 
+                 formControlName="name" 
+                 placeholder="Ex: Sensor Temperatura T1"
+                 class="input input-bordered focus:input-accent"
+                 [class.input-error]="form.get('name')?.invalid && form.get('name')?.touched">
+          @if (form.get('name')?.invalid && form.get('name')?.touched) {
+            <label class="label">
+              <span class="label-text-alt text-error">Nome é obrigatório (mínimo 3 caracteres)</span>
+            </label>
+          }
+        </div>
+
+        <!-- Tipo de Sensor -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Tipo de Sensor *</span>
+          </label>
+          <input type="text" 
+                 formControlName="type" 
+                 placeholder="Ex: Temperatura, Pressão, Vibração"
+                 class="input input-bordered focus:input-accent"
+                 [class.input-error]="form.get('type')?.invalid && form.get('type')?.touched">
+          @if (form.get('type')?.invalid && form.get('type')?.touched) {
+            <label class="label">
+              <span class="label-text-alt text-error">Tipo é obrigatório</span>
+            </label>
+          }
+        </div>
+
+        <!-- Máquina -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Máquina *</span>
+          </label>
+          <select formControlName="machineId" 
+                  class="select select-bordered focus:select-accent"
+                  [class.select-error]="form.get('machineId')?.invalid && form.get('machineId')?.touched">
+            <option value="">Selecione a máquina</option>
+            @for (machine of machines(); track machine.id) {
+              <option [value]="machine.id">⚙️ {{ machine.name }} - {{ machine.productionLineName }}</option>
+            }
+          </select>
+          @if (form.get('machineId')?.invalid && form.get('machineId')?.touched) {
+            <label class="label">
+              <span class="label-text-alt text-error">Máquina é obrigatória</span>
+            </label>
+          }
+        </div>
+
+        <!-- Status -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Status</span>
+          </label>
+          <select formControlName="isActive" class="select select-bordered focus:select-accent">
+            <option [ngValue]="true">✅ Ativo</option>
+            <option [ngValue]="false">⚫ Inativo</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Especificações Técnicas -->
+  <div class="card bg-base-200/50">
+    <div class="card-body p-3">
+      <h3 class="card-title text-sm mb-2 flex items-center gap-2">
+        <span class="text-lg">⚙️</span>
+        Especificações Técnicas
+      </h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Unidade de Medida -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Unidade de Medida</span>
+          </label>
+          <input type="text" 
+                 formControlName="unit" 
+                 placeholder="Ex: °C, PSI, mm/s"
+                 class="input input-bordered focus:input-accent">
+        </div>
+
+        <!-- Valor Mínimo -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Valor Mínimo</span>
+          </label>
+          <input type="number" 
+                 formControlName="minValue" 
+                 step="0.1"
+                 placeholder="0"
+                 class="input input-bordered focus:input-accent">
+        </div>
+
+        <!-- Valor Máximo -->
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text font-semibold">Valor Máximo</span>
+          </label>
+          <input type="number" 
+                 formControlName="maxValue" 
+                 step="0.1"
+                 placeholder="100"
+                 class="input input-bordered focus:input-accent">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Descrição -->
+  <div class="card bg-base-200/50">
+    <div class="card-body p-3">
+      <h3 class="card-title text-sm mb-2 flex items-center gap-2">
+        <span class="text-lg">📝</span>
+        Descrição
+      </h3>
+      
+      <div class="form-control">
+        <textarea formControlName="description" 
+                  rows="2"
+                  placeholder="Informações adicionais sobre o sensor..."
+                  class="textarea textarea-bordered focus:textarea-accent"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Actions -->
+  <div class="flex justify-end gap-3 pt-4 border-t border-base-300">
+    <button type="button" 
+            class="btn btn-ghost" 
+            (click)="onCancel()">
+      <span class="text-lg">✖️</span>
+      Cancelar
+    </button>
+    <button type="submit" 
+            class="btn btn-accent"
+            [disabled]="form.invalid">
+      <span class="text-lg">💾</span>
+      {{ sensor ? 'Atualizar' : 'Criar' }} Sensor
+    </button>
+  </div>
+</form>

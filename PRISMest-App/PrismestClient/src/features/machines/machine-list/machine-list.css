@@ -1,0 +1,26 @@
+/* Machines page styles */
+
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.badge {
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+}
+
+.table th {
+  background-color: theme('colors.base-200');
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.stats {
+  background: theme('colors.base-100');
+}
+
+.stat-value {
+  font-weight: 700;
+}

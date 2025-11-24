@@ -1,0 +1,15 @@
+/* Machine form styles */
+
+.input-error,
+.select-error,
+.textarea-error {
+  border-color: theme('colors.error');
+}
+
+.form-control label {
+  margin-bottom: 0.25rem;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}

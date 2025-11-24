@@ -1,0 +1,246 @@
+<div class="container mx-auto p-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-3xl font-bold">Máquinas</h1>
+      <p class="text-base-content/70 mt-1">Gerenciamento de máquinas industriais</p>
+    </div>
+    <button class="btn btn-primary" (click)="openForm()">
+      <span class="text-xl">+</span>
+      Nova Máquina
+    </button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Total</div>
+        <div class="stat-value text-2xl">{{ stats().total }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Ativas</div>
+        <div class="stat-value text-2xl text-success">{{ stats().active }}</div>
+      </div>
+    </div>
+    <div class="stats shadow">
+      <div class="stat py-3 px-4">
+        <div class="stat-title text-xs">Inativas</div>
+        <div class="stat-value text-2xl text-error">{{ stats().inactive }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <div class="card bg-base-100 shadow-xl mb-6">
+    <div class="card-body">
+      <div class="flex flex-col md:flex-row gap-4">
+        <!-- Search -->
+        <div class="form-control flex-1">
+          <input
+            type="text"
+            placeholder="Buscar por nome, linha de produção, fabricante..."
+            class="input input-bordered w-full"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </div>
+
+        <!-- Status Filter -->
+        <div class="form-control w-full md:w-48">
+          <select
+            class="select select-bordered"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <option value="TODOS">Todos os Status</option>
+            <option value="ACTIVE">Ativas</option>
+            <option value="INACTIVE">Inativas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="text-sm text-base-content/70 mt-2">
+        Exibindo {{ filteredMachines().length }} de {{ stats().total }} máquinas
+      </div>
+    </div>
+  </div>
+
+  <!-- Machines Table -->
+  <div class="card bg-base-100 shadow-xl">
+    <div class="card-body p-0">
+      <div class="overflow-x-auto">
+        <table class="table table-zebra">
+          <thead>
+            <tr>
+              <th>Máquina</th>
+              <th>Linha de Produção</th>
+              <th>Status</th>
+              <th>Sensores</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredMachines().length === 0) {
+              <tr>
+                <td colspan="5" class="text-center py-8 text-base-content/50">
+                  @if (searchTerm() || statusFilter() !== 'TODOS') {
+                    Nenhuma máquina encontrada com os filtros aplicados.
+                  } @else {
+                    Nenhuma máquina cadastrada. Clique em "Nova Máquina" para adicionar.
+                  }
+                </td>
+              </tr>
+            }
+            @for (machine of filteredMachines(); track machine.id) {
+              <tr class="hover">
+                <td>
+                  <div class="font-semibold">{{ machine.name }}</div>
+                  <div class="text-sm text-base-content/70">
+                    @if (machine.manufacturer && machine.model) {
+                      {{ machine.manufacturer }} - {{ machine.model }}
+                    } @else if (machine.manufacturer) {
+                      {{ machine.manufacturer }}
+                    } @else if (machine.model) {
+                      {{ machine.model }}
+                    } @else if (machine.description) {
+                      {{ machine.description }}
+                    } @else {
+                      Sem informações
+                    }
+                  </div>
+                </td>
+                <td>{{ machine.productionLineName }}</td>
+                <td>
+                  <span class="badge" [class]="getStatusBadgeClass(machine.isActive)">
+                    {{ getStatusLabel(machine.isActive) }}
+                  </span>
+                </td>
+                <td>{{ machine.sensorCount }} sensores</td>
+                <td>
+                  <div class="flex gap-2">
+                    <button
+                      class="btn btn-ghost btn-xs"
+                      (click)="viewDetails(machine)"
+                      title="Ver detalhes"
+                    >
+                      👁️
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-xs"
+                      (click)="openForm(machine)"
+                      title="Editar"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      class="btn btn-ghost btn-xs text-error"
+                      (click)="confirmDelete(machine)"
+                      title="Excluir"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Machine Details Modal -->
+@if (selectedMachine() && !showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-2xl mb-4">{{ selectedMachine()!.name }}</h3>
+      
+      <div class="mb-4">
+        <span class="badge badge-lg" [class]="getStatusBadgeClass(selectedMachine()!.isActive)">
+          {{ getStatusLabel(selectedMachine()!.isActive) }}
+        </span>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Linha de Produção</span></label>
+          <p>{{ selectedMachine()!.productionLineName }}</p>
+        </div>
+        
+        @if (selectedMachine()!.description) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Descrição</span></label>
+            <p>{{ selectedMachine()!.description }}</p>
+          </div>
+        }
+        
+        @if (selectedMachine()!.model) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Modelo</span></label>
+            <p>{{ selectedMachine()!.model }}</p>
+          </div>
+        }
+        
+        @if (selectedMachine()!.manufacturer) {
+          <div class="form-control">
+            <label class="label"><span class="label-text font-semibold">Fabricante</span></label>
+            <p>{{ selectedMachine()!.manufacturer }}</p>
+          </div>
+        }
+        
+        <div class="form-control">
+          <label class="label"><span class="label-text font-semibold">Sensores</span></label>
+          <p>{{ selectedMachine()!.sensorCount }} sensores associados</p>
+        </div>
+      </div>
+      
+      <div class="modal-action">
+        <button class="btn btn-primary" (click)="openForm(selectedMachine()!)">Editar</button>
+        <button class="btn" (click)="closeDetails()">Fechar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDetails()"></div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (showDeleteModal()) {
+  <div class="modal modal-open">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-4">Confirmar Exclusão</h3>
+      <p class="mb-4">
+        Tem certeza que deseja excluir a máquina
+        <strong>{{ machineToDelete()?.name }}</strong>?
+      </p>
+      <p class="text-warning text-sm mb-6">
+        ⚠️ Esta ação não pode ser desfeita. Todos os sensores associados precisam ser removidos primeiro.
+      </p>
+      <div class="modal-action">
+        <button class="btn btn-error" (click)="deleteMachine()">Excluir</button>
+        <button class="btn" (click)="cancelDelete()">Cancelar</button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="cancelDelete()"></div>
+  </div>
+}
+
+<!-- Machine Form Modal -->
+@if (showForm()) {
+  <div class="modal modal-open">
+    <div class="modal-box max-w-2xl">
+      <h3 class="font-bold text-2xl mb-4">
+        {{ selectedMachine() ? 'Editar Máquina' : 'Nova Máquina' }}
+      </h3>
+      <app-machine-form
+        [machine]="selectedMachine()"
+        (onClose)="closeForm()"
+        (onSave)="saveMachine($event)"
+      />
+    </div>
+    <div class="modal-backdrop" (click)="closeForm()"></div>
+  </div>
+}

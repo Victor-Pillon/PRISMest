@@ -1,0 +1,238 @@
+<div class="container mx-auto p-6">
+    @if (loading()) {
+    <div class="flex justify-center p-8">
+        <span class="loading loading-spinner loading-lg"></span>
+    </div>
+    } @else if (error()) {
+    <div class="alert alert-error">
+        <span>{{ error() }}</span>
+    </div>
+    } @else if (device()) {
+    <div class="mb-4 flex justify-between items-center">
+        <button class="btn btn-ghost" (click)="goBack()">
+            ← Voltar
+        </button>
+        <div class="flex gap-2">
+            <button class="btn btn-sm btn-ghost" (click)="refresh()">
+                🔄 Atualizar
+            </button>
+            <button class="btn btn-sm btn-primary" (click)="editDevice()">
+                ✏️ Editar
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Info Card -->
+        <div class="lg:col-span-2">
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 class="card-title text-2xl">{{ device()!.name }}</h2>
+                            <p class="text-sm text-gray-500">ID: {{ device()!.deviceId }}</p>
+                        </div>
+                        <span class="badge" [ngClass]="getStatusClass(device()!.status)">
+                            {{ getStatusText(device()!.status) }}
+                        </span>
+                    </div>
+
+                    <!-- Device Information -->
+                    <div class="divider">Informações do Dispositivo</div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Tipo</p>
+                            <p class="font-semibold">{{ device()!.type || '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Status</p>
+                            <p class="font-semibold">
+                                {{ device()!.isActive ? 'Ativo' : 'Inativo' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Fabricante</p>
+                            <p class="font-semibold">{{ device()!.manufacturer || '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Modelo</p>
+                            <p class="font-semibold">{{ device()!.model || '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Número de Série</p>
+                            <p class="font-semibold">{{ device()!.serialNumber || '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Versão Firmware</p>
+                            <p class="font-semibold">{{ device()!.firmwareVersion || '-' }}</p>
+                        </div>
+                    </div>
+
+                    @if (device()!.description) {
+                    <div class="mt-4">
+                        <p class="text-sm text-gray-500">Descrição</p>
+                        <p>{{ device()!.description }}</p>
+                    </div>
+                    }
+
+                    <!-- Association Info -->
+                    <div class="divider">Associações</div>
+
+                    <div class="p-4 bg-base-200 rounded-lg">
+                        <div class="flex justify-between items-center mb-3">
+                            <p class="text-sm text-gray-500">Sensores Associados</p>
+                            <button class="btn btn-xs btn-primary" (click)="associateSensor()">
+                                + Adicionar Sensor
+                            </button>
+                        </div>
+
+                        @if (device()!.sensors.length > 0) {
+                        <div class="space-y-2">
+                            @for (sensor of device()!.sensors; track sensor.id) {
+                            <div class="flex justify-between items-center p-3 bg-base-100 rounded-lg">
+                                <div class="flex-1">
+                                    <p class="font-semibold">{{ sensor.name }}</p>
+                                    @if (sensor.machineName) {
+                                    <p class="text-sm text-gray-500">Máquina: {{ sensor.machineName }}</p>
+                                    }
+                                    @if (sensor.productionLineName) {
+                                    <p class="text-xs text-gray-400">Linha: {{ sensor.productionLineName }}</p>
+                                    }
+                                </div>
+                                <button class="btn btn-xs btn-ghost btn-error" (click)="disassociateSensor(sensor)">
+                                    ✕
+                                </button>
+                            </div>
+                            }
+                        </div>
+                        } @else {
+                        <p class="text-gray-400 text-center py-4">Nenhum sensor associado</p>
+                        }
+                    </div>
+
+                    <!-- Authentication Token -->
+                    <div class="divider">🔑 Token de Autenticação</div>
+
+                    <div class="bg-base-200 p-4 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="text-sm text-gray-500">Token do Dispositivo</p>
+                            <button class="btn btn-xs btn-ghost" (click)="toggleTokenVisibility()">
+                                {{ tokenVisible() ? '👁️ Ocultar' : '👁️‍🗨️ Mostrar' }}
+                            </button>
+                        </div>
+
+                        @if (tokenVisible()) {
+                        <div class="join w-full mb-3">
+                            <input type="text" [value]="device()!.authToken"
+                                class="input input-sm input-bordered join-item w-full font-mono text-xs" readonly
+                                #tokenInput />
+                            <button class="btn btn-sm join-item" [class.btn-success]="tokenCopied()"
+                                (click)="copyToken(tokenInput.value)">
+                                @if (tokenCopied()) {
+                                ✓
+                                } @else {
+                                📋
+                                }
+                            </button>
+                        </div>
+                        } @else {
+                        <div class="text-xs text-gray-400 mb-3">
+                            Token oculto por segurança
+                        </div>
+                        }
+
+                        <div class="flex gap-2">
+                            <button class="btn btn-xs btn-warning flex-1" (click)="refreshToken()">
+                                🔄 Regenerar Token
+                            </button>
+                        </div>
+
+                        <div class="text-xs text-gray-500 mt-2">
+                            Criado em: {{ formatDate(device()!.tokenCreatedAt) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status & Timestamps Card -->
+        <div class="lg:col-span-1">
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h3 class="card-title text-lg mb-4">Status e Timestamps</h3>
+
+                    <!-- Status Actions -->
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-500 mb-2">Alterar Status</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="btn btn-xs btn-success" (click)="updateStatus('Online')"
+                                [disabled]="device()!.status === 'Online'">
+                                Online
+                            </button>
+                            <button class="btn btn-xs btn-error" (click)="updateStatus('Offline')"
+                                [disabled]="device()!.status === 'Offline'">
+                                Offline
+                            </button>
+                            <button class="btn btn-xs btn-warning" (click)="updateStatus('Maintenance')"
+                                [disabled]="device()!.status === 'Maintenance'">
+                                Manutenção
+                            </button>
+                            <button class="btn btn-xs btn-error" (click)="updateStatus('Error')"
+                                [disabled]="device()!.status === 'Error'">
+                                Erro
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Timestamps -->
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-sm text-gray-500">Criado em</p>
+                            <p class="text-sm">{{ formatDate(device()!.createdAt) }}</p>
+                        </div>
+
+                        @if (device()!.updatedAt) {
+                        <div>
+                            <p class="text-sm text-gray-500">Última atualização</p>
+                            <p class="text-sm">{{ formatDate(device()!.updatedAt) }}</p>
+                            <p class="text-xs text-gray-400">{{ getTimeSince(device()!.updatedAt) }}</p>
+                        </div>
+                        }
+
+                        @if (device()!.lastConnectionAt) {
+                        <div>
+                            <p class="text-sm text-gray-500">Última conexão</p>
+                            <p class="text-sm">{{ formatDate(device()!.lastConnectionAt) }}</p>
+                            <p class="text-xs text-gray-400">{{ getTimeSince(device()!.lastConnectionAt) }}</p>
+                        </div>
+                        }
+
+                        @if (device()!.lastDataReceivedAt) {
+                        <div>
+                            <p class="text-sm text-gray-500">Últimos dados recebidos</p>
+                            <p class="text-sm">{{ formatDate(device()!.lastDataReceivedAt) }}</p>
+                            <p class="text-xs text-gray-400">{{ getTimeSince(device()!.lastDataReceivedAt) }}</p>
+                        </div>
+                        }
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Actions -->
+                    <div class="space-y-2">
+                        <button class="btn btn-sm btn-block btn-primary" (click)="sendHeartbeat()">
+                            📡 Enviar Heartbeat
+                        </button>
+                        <button class="btn btn-sm btn-block btn-error" (click)="deleteDevice()">
+                            🗑️ Excluir Dispositivo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+</div>
